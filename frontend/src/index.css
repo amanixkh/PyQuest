@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: #F7F9FC;
+    color: #263449;
+  }
+}
+
+.duolingo-btn {
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+.duolingo-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}

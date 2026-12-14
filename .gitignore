@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# Build output
+dist/
+build/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+.vercel/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

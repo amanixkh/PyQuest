@@ -1,0 +1,70 @@
+/* Pip the Python – mascot animations (pure CSS + SVG, no libraries, no external assets) */
+.mascot { overflow: visible; display: block; }
+.mascot * { transform-box: view-box; }
+
+/* ---------- Idle: breathing + blinking ---------- */
+.m-body { transform-box: fill-box; transform-origin: 50% 100%; animation: m-breathe 3.2s ease-in-out infinite; }
+.m-head { transform-origin: 100px 135px; animation: m-bob 3.2s ease-in-out infinite; transition: transform .5s ease; }
+.m-eye-open { transform-box: fill-box; transform-origin: center; animation: m-blink 4.6s infinite; }
+.m-pupil { transition: transform .4s ease; }
+
+@keyframes m-breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(.985,1.03); } }
+@keyframes m-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes m-blink { 0%,93%,100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+
+/* ---------- Arms ---------- */
+.m-arm { transform-origin: 0 0; transform: rotate(var(--a, 0deg)); transition: transform .55s cubic-bezier(.34,1.56,.64,1); }
+.m-wave { animation: m-wave .7s ease-in-out infinite alternate; }
+.m-wave-soft { animation: m-wave 1s ease-in-out infinite alternate; --w: 14deg; }
+.m-cheer { animation: m-cheer .45s ease-in-out infinite alternate; }
+.m-point { animation: m-point 1s ease-in-out infinite; }
+@keyframes m-wave { from { transform: rotate(var(--a)); } to { transform: rotate(calc(var(--a) + var(--w, 26deg))); } }
+@keyframes m-cheer { from { transform: rotate(var(--a)); } to { transform: rotate(calc(var(--a) + var(--w, -14deg))); } }
+@keyframes m-point { 0%,100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) - 6deg)); } }
+
+/* ---------- Whole-body motions ---------- */
+.m-jump-happy { animation: m-jump .9s ease-in-out infinite; }
+.m-jump-big { animation: m-jump .7s ease-in-out infinite; }
+.m-jump-small { animation: m-jump 1.1s ease-in-out infinite; --h: -9px; }
+.m-jump-level { animation: m-jump .6s ease-in-out infinite, m-glow 1.2s ease-in-out infinite; --h: -26px; }
+@keyframes m-jump { 0%,100% { transform: translateY(0) scale(1.03,.97); } 45% { transform: translateY(var(--h,-18px)) scale(.98,1.03); } 75% { transform: translateY(0) scale(1,1); } }
+@keyframes m-glow { 0%,100% { filter: drop-shadow(0 0 4px rgba(255,200,87,.5)); } 50% { filter: drop-shadow(0 0 16px rgba(255,200,87,1)); } }
+.m-shadow { transform-box: fill-box; transform-origin: center; }
+.m-shadow-jump { animation: m-shadow 0.9s ease-in-out infinite; }
+@keyframes m-shadow { 0%,100% { transform: scale(1); opacity: 1; } 45% { transform: scale(.7); opacity: .5; } }
+
+.m-tilt-wrong { animation: m-shake 2.4s ease-in-out infinite; }
+@keyframes m-shake { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(3deg); } }
+.m-tilt-think { transform: rotate(-4deg); animation: m-think 3s ease-in-out infinite; }
+@keyframes m-think { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(2deg); } }
+.m-sleep-head { transform: rotate(6deg); }
+.m-sleep-breathe { animation: m-breathe 4.5s ease-in-out infinite; }
+
+/* ---------- Effects ---------- */
+.m-twinkle { transform-box: fill-box; transform-origin: center; animation: m-twinkle 1.2s ease-in-out infinite; }
+@keyframes m-twinkle { 0%,100% { transform: scale(.3) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+.m-float { animation: m-float 2.4s ease-in-out infinite; }
+@keyframes m-float { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+.m-bubble-dot { transform-box: fill-box; transform-origin: center; animation: m-pulse 1.8s ease-in-out infinite; }
+@keyframes m-pulse { 0%,100% { transform: scale(.85); } 50% { transform: scale(1.1); } }
+.m-confetti { transform-box: fill-box; transform-origin: center; animation: m-confetti 1.6s ease-out infinite; }
+@keyframes m-confetti { 0% { transform: translate(0,30px) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--x,0),var(--y,-60px)) rotate(360deg); opacity: 0; } }
+.m-ring { transform-origin: 100px 120px; animation: m-spin 6s linear infinite; }
+@keyframes m-spin { to { transform: rotate(360deg); } }
+.m-ring-pulse { transform-box: fill-box; transform-origin: center; animation: m-ringpulse 1.4s ease-out infinite; }
+@keyframes m-ringpulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+.m-rise { animation: m-rise 1.4s ease-out infinite; }
+@keyframes m-rise { 0% { transform: translateY(20px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+.m-page { transform-box: fill-box; transform-origin: 0% 50%; animation: m-page 2.4s ease-in-out infinite; }
+@keyframes m-page { 0%,60%,100% { transform: scaleX(1); } 80% { transform: scaleX(-1); } }
+.m-sweat { animation: m-sweat 2s ease-in infinite; }
+@keyframes m-sweat { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+.m-heart { transform-box: fill-box; transform-origin: center; animation: m-heart 1.1s ease-in-out infinite; }
+@keyframes m-heart { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+.m-mouth-sleep { transform-box: fill-box; transform-origin: center; animation: m-mouth 4.5s ease-in-out infinite; }
+@keyframes m-mouth { 0%,100% { transform: scale(.8); } 50% { transform: scale(1.2); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot * { animation: none !important; }
+}
+
