@@ -11,13 +11,7 @@ const TYPE_LABELS = {
   arrange_blocks: "Arrange Code Blocks",
 };
 
-export default function QuestionCard({
-  question,
-  onSubmitAnswer,
-  onNext,
-  isLastQuestion,
-  submitting,
-}) {
+export default function QuestionCard({ question, onSubmitAnswer, onNext, isLastQuestion, submitting }) {
   const [selected, setSelected] = useState(null);
   const [arrangedBlocks, setArrangedBlocks] = useState([]);
   const [feedback, setFeedback] = useState(null);
@@ -29,29 +23,23 @@ export default function QuestionCard({
   }, [question.id]);
 
   const isArrange = question.type === "arrange_blocks";
-  const remainingBlocks = isArrange
-    ? question.options.filter((opt) => !arrangedBlocks.includes(opt))
-    : [];
-
-  const canCheck = isArrange
-    ? arrangedBlocks.length === question.options.length
-    : selected !== null;
+  const remainingBlocks = isArrange ? question.options.filter((opt) => !arrangedBlocks.includes(opt)) : [];
+  const canCheck = isArrange ? arrangedBlocks.length === question.options.length : selected !== null;
 
   const handleCheck = async () => {
     if (!canCheck || feedback || submitting) return;
-    const answerToSend = isArrange ? arrangedBlocks : selected;
-    const result = await onSubmitAnswer(question.id, answerToSend);
-    setFeedback(result);
+    setFeedback(await onSubmitAnswer(question.id, isArrange ? arrangedBlocks : selected));
   };
 
-  const handleAddBlock = (block) => {
-    if (feedback) return;
-    setArrangedBlocks((prev) => [...prev, block]);
-  };
-
-  const handleRemoveBlock = (block) => {
-    if (feedback) return;
-    setArrangedBlocks((prev) => prev.filter((item) => item !== block));
+  const getOptionStyle = (option, isSelected) => {
+    if (!feedback) {
+      return isSelected
+        ? "bg-[#E5F5EC] border-[#16A36A] text-[#172B4D] ring-2 ring-[#16A36A]/20"
+        : "bg-white border-slate-200 hover:border-[#16A36A] hover:bg-[#F7F9FC] text-[#172B4D]";
+    }
+    if (option === feedback.correctAnswer) return "bg-[#E5F5EC] border-[#16A36A] text-[#128556]";
+    if (isSelected && !feedback.correct) return "bg-rose-50 border-rose-400 text-rose-700 animate-shake";
+    return "bg-slate-50 border-slate-200 text-slate-400";
   };
 
   return (
@@ -77,7 +65,6 @@ export default function QuestionCard({
         </div>
       )}
 
-      {/* Arrange Code Blocks UI */}
       {isArrange ? (
         <div className="space-y-4">
           <div className="min-h-[112px] rounded-2xl border-2 border-dashed border-slate-300 bg-[#F7F9FC] p-4 space-y-2">
@@ -107,7 +94,7 @@ export default function QuestionCard({
                   key={`${block}-${index}`}
                   type="button"
                   disabled={Boolean(feedback)}
-                  onClick={() => handleRemoveBlock(block)}
+                  onClick={() => !feedback && setArrangedBlocks((p) => p.filter((item) => item !== block))}
                   className="w-full text-left font-mono text-sm bg-[#172B4D] text-white px-4 py-2.5 rounded-xl border border-[#233D6B] hover:bg-[#1E3A68] transition flex items-center gap-3"
                 >
                   <span className="text-xs text-[#FFC857] font-bold">{index + 1}.</span>
@@ -123,7 +110,7 @@ export default function QuestionCard({
                 key={block}
                 type="button"
                 disabled={Boolean(feedback)}
-                onClick={() => handleAddBlock(block)}
+                onClick={() => !feedback && setArrangedBlocks((p) => [...p, block])}
                 className="font-mono text-sm bg-white hover:bg-[#E5F5EC] text-[#172B4D] border-2 border-slate-200 hover:border-[#16A36A] px-4 py-2.5 rounded-xl font-medium transition shadow-sm"
               >
                 <span className="whitespace-pre">{block}</span>
@@ -132,36 +119,16 @@ export default function QuestionCard({
           </div>
         </div>
       ) : (
-        /* Standard Options UI (Multiple Choice, Fill Blank, True/False, Predict Output) */
-        <div
-          className={`grid gap-3 ${
-            question.type === "true_false" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"
-          }`}
-        >
+        <div className={`grid gap-3 ${question.type === "true_false" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
           {question.options.map((option, idx) => {
             const isSelected = selected === option;
-            let cardStyle =
-              "bg-white border-slate-200 hover:border-[#16A36A] hover:bg-[#F7F9FC] text-[#172B4D]";
-
-            if (feedback) {
-              if (option === feedback.correctAnswer) {
-                cardStyle = "bg-[#E5F5EC] border-[#16A36A] text-[#128556]";
-              } else if (isSelected && !feedback.correct) {
-                cardStyle = "bg-rose-50 border-rose-400 text-rose-700 animate-shake";
-              } else {
-                cardStyle = "bg-slate-50 border-slate-200 text-slate-400";
-              }
-            } else if (isSelected) {
-              cardStyle = "bg-[#E5F5EC] border-[#16A36A] text-[#172B4D] ring-2 ring-[#16A36A]/20";
-            }
-
             return (
               <button
                 key={option}
                 type="button"
                 disabled={Boolean(feedback)}
                 onClick={() => setSelected(option)}
-                className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-semibold text-sm sm:text-base transition-all flex items-center justify-between gap-3 ${cardStyle}`}
+                className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-semibold text-sm sm:text-base transition-all flex items-center justify-between gap-3 ${getOptionStyle(option, isSelected)}`}
               >
                 <div className="flex items-center gap-3">
                   <span className="w-7 h-7 rounded-lg bg-slate-100 text-[#172B4D] text-xs font-bold flex items-center justify-center shrink-0">
@@ -169,46 +136,27 @@ export default function QuestionCard({
                   </span>
                   <span className="font-mono text-sm sm:text-base">{option}</span>
                 </div>
-                {feedback && option === feedback.correctAnswer && (
-                  <CheckCircle2 className="w-5 h-5 text-[#16A36A] shrink-0" />
-                )}
-                {feedback && isSelected && !feedback.correct && (
-                  <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
-                )}
+                {feedback && option === feedback.correctAnswer && <CheckCircle2 className="w-5 h-5 text-[#16A36A] shrink-0" />}
+                {feedback && isSelected && !feedback.correct && <XCircle className="w-5 h-5 text-rose-500 shrink-0" />}
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Feedback Banner */}
       {feedback && (
-        <div
-          className={`mt-6 rounded-2xl p-4 border-2 animate-pop ${
-            feedback.correct
-              ? "bg-[#E5F5EC] border-[#16A36A]/40 text-[#172B4D]"
-              : "bg-rose-50 border-rose-300 text-rose-900"
-          }`}
-        >
+        <div className={`mt-6 rounded-2xl p-4 border-2 animate-pop ${feedback.correct ? "bg-[#E5F5EC] border-[#16A36A]/40 text-[#172B4D]" : "bg-rose-50 border-rose-300 text-rose-900"}`}>
           <div className="flex items-start gap-3">
-            {feedback.correct ? (
-              <CheckCircle2 className="w-6 h-6 text-[#16A36A] shrink-0 mt-0.5" />
-            ) : (
-              <XCircle className="w-6 h-6 text-rose-600 shrink-0 mt-0.5" />
-            )}
+            {feedback.correct ? <CheckCircle2 className="w-6 h-6 text-[#16A36A] shrink-0 mt-0.5" /> : <XCircle className="w-6 h-6 text-rose-600 shrink-0 mt-0.5" />}
             <div className="space-y-1">
               <p className="font-extrabold text-base">
-                {feedback.correct
-                  ? `Awesome! +${feedback.xpReward} XP`
-                  : "Not quite right — try again next time, you've got this!"}
+                {feedback.correct ? `Awesome! +${feedback.xpReward} XP` : "Not quite right — try again next time, you've got this!"}
               </p>
               {!feedback.correct && (
                 <p className="text-sm font-semibold">
                   Correct answer:{" "}
                   <span className="font-mono bg-white/80 px-2 py-0.5 rounded">
-                    {Array.isArray(feedback.correctAnswer)
-                      ? feedback.correctAnswer.join(" → ")
-                      : feedback.correctAnswer}
+                    {Array.isArray(feedback.correctAnswer) ? feedback.correctAnswer.join(" → ") : feedback.correctAnswer}
                   </span>
                 </p>
               )}
@@ -218,7 +166,6 @@ export default function QuestionCard({
         </div>
       )}
 
-      {/* Action Footer */}
       <div className="mt-6 flex justify-end">
         {!feedback ? (
           <button
@@ -226,9 +173,7 @@ export default function QuestionCard({
             disabled={!canCheck || submitting}
             onClick={handleCheck}
             className={`duolingo-btn px-7 py-3 rounded-xl font-bold text-sm sm:text-base transition ${
-              canCheck && !submitting
-                ? "bg-[#16A36A] hover:bg-[#128556] text-white shadow-button"
-                : "bg-slate-200 text-slate-400 cursor-not-allowed"
+              canCheck && !submitting ? "bg-[#16A36A] hover:bg-[#128556] text-white shadow-button" : "bg-slate-200 text-slate-400 cursor-not-allowed"
             }`}
           >
             {submitting ? "Checking..." : "Check Answer"}

@@ -13,23 +13,16 @@ export const LEVELS = [
 export function getLevelInfo(xp) {
   let current = LEVELS[0];
   for (const item of LEVELS) {
-    if (xp >= item.minXP) {
-      current = item;
-    }
+    if (xp >= item.minXP) current = item;
   }
-  const progressInLevel = xp - current.minXP;
-  const levelSpan = Math.max(1, current.nextXP - current.minXP);
-  const percent = current.level === 5 ? 100 : Math.min(100, Math.round((progressInLevel / levelSpan) * 100));
+  const span = Math.max(1, current.nextXP - current.minXP);
+  const percent = current.level === 5 ? 100 : Math.min(100, Math.round(((xp - current.minXP) / span) * 100));
   return { ...current, percent };
 }
 
-function getTodayDateString() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function getYesterdayDateString() {
+function getDateStr(offsetDays = 0) {
   const d = new Date();
-  d.setDate(d.getDate() - 1);
+  d.setDate(d.getDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
 
@@ -49,14 +42,9 @@ const DEFAULT_PROGRESS = {
 
 function loadProgressSafely() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROGRESS;
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (!parsed || typeof parsed !== "object") return DEFAULT_PROGRESS;
-
-    const today = getTodayDateString();
-    const isNewDay = parsed.lastActiveDate && parsed.lastActiveDate !== today;
-
+    const isNewDay = parsed.lastActiveDate && parsed.lastActiveDate !== getDateStr();
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
@@ -71,17 +59,18 @@ function loadProgressSafely() {
   }
 }
 
-function evaluateAchievements(state) {
-  const unlocked = new Set(state.achievements);
-
-  if (state.completedLessons.length >= 1) unlocked.add("first_lesson");
-  if (state.completedUnits.includes(1)) unlocked.add("python_beginner");
-  if (state.xp >= 100) unlocked.add("xp_100");
-  if (state.streak >= 3) unlocked.add("streak_3");
-  if (state.completedUnits.includes(5)) unlocked.add("loop_master");
-  if (state.completedUnits.includes(7)) unlocked.add("function_explorer");
-  if (state.completedLessons.length >= 14) unlocked.add("python_champion");
-
+function evaluateAchievements(s) {
+  const rules = [
+    ["first_lesson", s.completedLessons.length >= 1],
+    ["python_beginner", s.completedUnits.includes(1)],
+    ["xp_100", s.xp >= 100],
+    ["streak_3", s.streak >= 3],
+    ["loop_master", s.completedUnits.includes(5)],
+    ["function_explorer", s.completedUnits.includes(7)],
+    ["python_champion", s.completedLessons.length >= 14],
+  ];
+  const unlocked = new Set(s.achievements);
+  rules.forEach(([id, met]) => met && unlocked.add(id));
   return Array.from(unlocked);
 }
 
@@ -91,116 +80,80 @@ export function useProgress() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch {
-      // Ignore storage quota errors
-    }
+    } catch {}
   }, [progress]);
 
   const applyActivityAndXP = useCallback((prev, addedXP) => {
-    const today = getTodayDateString();
-    const yesterday = getYesterdayDateString();
-
+    const today = getDateStr();
+    const yesterday = getDateStr(-1);
     let nextStreak = prev.streak;
     let nextDailyXP = prev.dailyXP;
 
     if (prev.lastActiveDate !== today) {
       nextDailyXP = 0;
-      if (prev.lastActiveDate === yesterday) {
-        nextStreak = prev.streak + 1;
-      } else {
-        nextStreak = 1;
-      }
+      nextStreak = prev.lastActiveDate === yesterday ? prev.streak + 1 : 1;
     } else if (nextStreak === 0 && addedXP > 0) {
       nextStreak = 1;
     }
 
     const nextXP = prev.xp + addedXP;
-    const nextLevel = getLevelInfo(nextXP).level;
-    const prevTodayXP = prev.weeklyActivity[today] || 0;
-
     return {
       ...prev,
       xp: nextXP,
-      currentLevel: nextLevel,
+      currentLevel: getLevelInfo(nextXP).level,
       streak: nextStreak,
       lastActiveDate: today,
       dailyXP: nextDailyXP + addedXP,
-      weeklyActivity: {
-        ...prev.weeklyActivity,
-        [today]: prevTodayXP + addedXP,
-      },
+      weeklyActivity: { ...prev.weeklyActivity, [today]: (prev.weeklyActivity[today] || 0) + addedXP },
     };
   }, []);
 
-  const addXP = useCallback(
-    (amount) => {
-      if (!amount || amount <= 0) return;
-      setProgress((prev) => {
-        const updated = applyActivityAndXP(prev, amount);
-        return {
-          ...updated,
-          achievements: evaluateAchievements(updated),
-        };
-      });
-    },
-    [applyActivityAndXP]
-  );
+  const addXP = useCallback((amount) => {
+    if (!amount || amount <= 0) return;
+    setProgress((prev) => {
+      const updated = applyActivityAndXP(prev, amount);
+      return { ...updated, achievements: evaluateAchievements(updated) };
+    });
+  }, [applyActivityAndXP]);
 
-  const completeLesson = useCallback(
-    (lessonId, unitId, lessonBonusXP = 20, unitLessonIds = []) => {
-      let result = { alreadyCompleted: false, bonusEarned: 0, unitCompleted: false, newlyUnlocked: [] };
+  const completeLesson = useCallback((lessonId, unitId, lessonBonusXP = 20, unitLessonIds = []) => {
+    let result = { alreadyCompleted: false, bonusEarned: 0, unitCompleted: false, newlyUnlocked: [] };
 
-      setProgress((prev) => {
-        if (prev.completedLessons.includes(lessonId)) {
-          result = { alreadyCompleted: true, bonusEarned: 0, unitCompleted: false, newlyUnlocked: [] };
-          return prev;
-        }
+    setProgress((prev) => {
+      if (prev.completedLessons.includes(lessonId)) {
+        result = { alreadyCompleted: true, bonusEarned: 0, unitCompleted: false, newlyUnlocked: [] };
+        return prev;
+      }
 
-        const nextCompletedLessons = [...prev.completedLessons, lessonId];
-        const isUnitDone =
-          unitLessonIds.length > 0 &&
-          unitLessonIds.every((id) => nextCompletedLessons.includes(id));
+      const nextCompletedLessons = [...prev.completedLessons, lessonId];
+      const isNewUnitDone =
+        unitLessonIds.length > 0 &&
+        !prev.completedUnits.includes(unitId) &&
+        unitLessonIds.every((id) => nextCompletedLessons.includes(id));
 
-        const nextCompletedUnits =
-          isUnitDone && !prev.completedUnits.includes(unitId)
-            ? [...prev.completedUnits, unitId]
-            : prev.completedUnits;
+      const unitBonus = isNewUnitDone ? 50 : 0;
+      const totalBonus = lessonBonusXP + unitBonus;
+      const withXP = applyActivityAndXP(prev, totalBonus);
+      const nextState = {
+        ...withXP,
+        completedLessons: nextCompletedLessons,
+        completedUnits: isNewUnitDone ? [...prev.completedUnits, unitId] : prev.completedUnits,
+      };
+      const nextAchievements = evaluateAchievements(nextState);
+      result = {
+        alreadyCompleted: false,
+        bonusEarned: totalBonus,
+        unitCompleted: isNewUnitDone,
+        newlyUnlocked: nextAchievements.filter((a) => !prev.achievements.includes(a)),
+      };
+      return { ...nextState, achievements: nextAchievements };
+    });
 
-        const unitBonus = isUnitDone && !prev.completedUnits.includes(unitId) ? 50 : 0;
-        const totalBonus = lessonBonusXP + unitBonus;
-
-        const withXP = applyActivityAndXP(prev, totalBonus);
-        const nextState = {
-          ...withXP,
-          completedLessons: nextCompletedLessons,
-          completedUnits: nextCompletedUnits,
-        };
-        const nextAchievements = evaluateAchievements(nextState);
-        const newlyUnlocked = nextAchievements.filter((a) => !prev.achievements.includes(a));
-
-        result = {
-          alreadyCompleted: false,
-          bonusEarned: totalBonus,
-          unitCompleted: unitBonus > 0,
-          newlyUnlocked,
-        };
-
-        return {
-          ...nextState,
-          achievements: nextAchievements,
-        };
-      });
-
-      return result;
-    },
-    [applyActivityAndXP]
-  );
+    return result;
+  }, [applyActivityAndXP]);
 
   const setDailyGoal = useCallback((goal) => {
-    setProgress((prev) => ({
-      ...prev,
-      dailyGoal: Number(goal) || 50,
-    }));
+    setProgress((prev) => ({ ...prev, dailyGoal: Number(goal) || 50 }));
   }, []);
 
   const resetProgress = useCallback(() => {
@@ -208,14 +161,5 @@ export function useProgress() {
     setProgress(DEFAULT_PROGRESS);
   }, []);
 
-  const levelInfo = getLevelInfo(progress.xp);
-
-  return {
-    progress,
-    levelInfo,
-    addXP,
-    completeLesson,
-    setDailyGoal,
-    resetProgress,
-  };
+  return { progress, levelInfo: getLevelInfo(progress.xp), addXP, completeLesson, setDailyGoal, resetProgress };
 }
